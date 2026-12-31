@@ -1,18 +1,88 @@
+<!DOCTYPE html>
 <html>
-<body style="text-align:center;background:#f8f3e9">
+<head>
+<meta charset="UTF-8">
+<title>Christmas Tree</title>
+<style>
+body {
+  text-align: center;
+  background: #f5f1e8;
+  font-family: Arial;
+}
 
-<h1>🎄 聖誕樹</h1>
+#tree {
+  position: relative;
+  font-size: 180px;
+  width: 350px;
+  height: 300px;
+  margin: 30px auto;
+}
 
-<div id="tree" style="font-size:100px">🎄</div>
+.item {
+  position: absolute;
+  font-size: 30px;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+
+button {
+  font-size: 25px;
+  margin: 5px;
+  padding: 8px;
+  cursor: pointer;
+}
+</style>
+</head>
+
+<body>
+
+<h2>🎄 Christmas Tree</h2>
+
+<div id="tree">🎄</div>
+
+<h3>Choose decorations</h3>
 
 <button onclick="add('🔴')">🔴</button>
 <button onclick="add('⭐')">⭐</button>
 <button onclick="add('🎀')">🎀</button>
 <button onclick="add('❄️')">❄️</button>
+<button onclick="add('🔔')">🔔</button>
+<button onclick="add('🎁')">🎁</button>
+
+<br><br>
+<button onclick="clearTree()">Clear</button>
 
 <script>
-function add(item) {
-  document.getElementById("tree").innerHTML += item;
+function add(emoji) {
+  let item = document.createElement("div");
+  item.className = "item";
+  item.innerText = emoji;
+
+  item.style.left = "150px";
+  item.style.top = "130px";
+
+  document.getElementById("tree").appendChild(item);
+
+  item.onpointerdown = function(e) {
+    e.preventDefault();
+    item.setPointerCapture(e.pointerId);
+
+    item.onpointermove = function(e) {
+      let rect = document.getElementById("tree").getBoundingClientRect();
+
+      item.style.left = e.clientX - rect.left - 15 + "px";
+      item.style.top = e.clientY - rect.top - 15 + "px";
+    };
+
+    item.onpointerup = function() {
+      item.onpointermove = null;
+    };
+  };
+}
+
+function clearTree() {
+  document.querySelectorAll(".item").forEach(item => item.remove());
 }
 </script>
 
