@@ -1,89 +1,587 @@
 <!DOCTYPE html>
-<html>
+<html lang="zh-Hant">
 <head>
 <meta charset="UTF-8">
-<title>Christmas Tree</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>My 3D Christmas Tree</title>
+
 <style>
+* {
+  box-sizing: border-box;
+}
+
 body {
+  margin: 0;
+  padding: 20px 12px;
   text-align: center;
-  background: #f5f1e8;
-  font-family: Arial;
+  font-family: Arial, sans-serif;
+  color: #365342;
+  background: #f5f0e6;
 }
 
-#tree {
-  position: relative;
-  font-size: 180px;
-  width: 350px;
-  height: 300px;
-  margin: 30px auto;
+h1 {
+  font-size: 27px;
 }
 
-.item {
-  position: absolute;
-  font-size: 30px;
-  cursor: grab;
+p {
+  color: #788477;
+}
+
+#scene {
+  width: 100%;
+  max-width: 650px;
+  height: 520px;
+  margin: 15px auto;
+  border-radius: 20px;
+  overflow: hidden;
+  background: linear-gradient(#e8eee8, #f5f0e6);
   touch-action: none;
-  user-select: none;
+}
+
+#scene canvas {
+  display: block;
+}
+
+.decorations {
+  max-width: 500px;
+  margin: 15px auto;
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px;
 }
 
 button {
-  font-size: 25px;
-  margin: 5px;
-  padding: 8px;
+  border: 0;
+  border-radius: 12px;
+  background: white;
+  padding: 10px 14px;
+  font-size: 22px;
   cursor: pointer;
 }
+
+button:hover {
+  background: #dce8dc;
+}
+
+.action {
+  font-size: 15px;
+  padding: 12px 18px;
+  background: #52765a;
+  color: white;
+}
+
+#finish {
+  background: #bd8b43;
+  color: white;
+}
+
+#status {
+  font-size: 14px;
+  margin: 15px;
+}
 </style>
+
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+  }
+}
+</script>
 </head>
 
 <body>
 
-<h2>🎄 Christmas Tree</h2>
+<h1>🎄 My Christmas Wonderland</h1>
+<p>裝飾屬於自己的 3D 聖誕樹！</p>
 
-<div id="tree">🎄</div>
+<div id="scene"></div>
 
-<h3>Choose decorations</h3>
+<p>拖曳畫面可以旋轉聖誕樹</p>
 
-<button onclick="add('🔴')">🔴</button>
-<button onclick="add('⭐')">⭐</button>
-<button onclick="add('🎀')">🎀</button>
-<button onclick="add('❄️')">❄️</button>
-<button onclick="add('🔔')">🔔</button>
-<button onclick="add('🎁')">🎁</button>
+<h3>Choose Your Decorations</h3>
 
-<br><br>
-<button onclick="clearTree()">Clear</button>
+<div class="decorations">
+  <button onclick="addBall(0xe84141)">🔴</button>
+  <button onclick="addBall(0xffd34e)">🟡</button>
+  <button onclick="addBall(0x438bd5)">🔵</button>
+  <button onclick="addBall(0xffffff)">⚪</button>
+  <button onclick="addBall(0xb779d1)">🟣</button>
+  <button onclick="addBall(0xe98bb3)">🩷</button>
+  <button onclick="addStar()">⭐</button>
+  <button onclick="addBow()">🎀</button>
+  <button onclick="addBell()">🔔</button>
+  <button onclick="addGift()">🎁</button>
+  <button onclick="addCandy()">🍬</button>
+  <button onclick="addSnow()">❄️</button>
+  <button onclick="addHeart()">❤️</button>
+  <button onclick="addLights()">✨</button>
+</div>
 
-<script>
-function add(emoji) {
-  let item = document.createElement("div");
-  item.className = "item";
-  item.innerText = emoji;
+<div>
+  <button class="action" onclick="resetView()">重設角度</button>
+  <button class="action" onclick="clearTree()">清除裝飾</button>
+  <button class="action" id="finish" onclick="finishTree()">✨ 完成裝飾</button>
+</div>
 
-  item.style.left = "150px";
-  item.style.top = "130px";
+<p id="status">選擇裝飾品，開始布置你的聖誕樹吧！</p>
 
-  document.getElementById("tree").appendChild(item);
+<script type="module">
+import * as THREE from "three";
+import { OrbitControls } from
+  "three/addons/controls/OrbitControls.js";
 
-  item.onpointerdown = function(e) {
-    e.preventDefault();
-    item.setPointerCapture(e.pointerId);
+const container = document.getElementById("scene");
 
-    item.onpointermove = function(e) {
-      let rect = document.getElementById("tree").getBoundingClientRect();
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0xe8eee8);
 
-      item.style.left = e.clientX - rect.left - 15 + "px";
-      item.style.top = e.clientY - rect.top - 15 + "px";
-    };
+const camera = new THREE.PerspectiveCamera(
+  45,
+  container.clientWidth / container.clientHeight,
+  0.1,
+  100
+);
 
-    item.onpointerup = function() {
-      item.onpointermove = null;
-    };
-  };
+camera.position.set(6, 4.5, 8);
+
+const renderer = new THREE.WebGLRenderer({
+  antialias: true
+});
+
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.setSize(container.clientWidth, container.clientHeight);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+
+container.appendChild(renderer.domElement);
+
+// 光線
+scene.add(new THREE.HemisphereLight(0xffffff, 0x60745a, 2));
+
+const sun = new THREE.DirectionalLight(0xffffff, 2.5);
+sun.position.set(5, 9, 6);
+sun.castShadow = true;
+scene.add(sun);
+
+// 地面
+const ground = new THREE.Mesh(
+  new THREE.CircleGeometry(7, 64),
+  new THREE.MeshStandardMaterial({ color: 0xe5dfd3 })
+);
+
+ground.rotation.x = -Math.PI / 2;
+ground.position.y = -0.12;
+ground.receiveShadow = true;
+scene.add(ground);
+
+// 聖誕樹
+const tree = new THREE.Group();
+scene.add(tree);
+
+const greenMaterials = [
+  0x24613b,
+  0x2e7044,
+  0x347b4a
+].map(color => new THREE.MeshStandardMaterial({
+  color,
+  roughness: 0.9
+}));
+
+// 圓潤分層樹枝
+function makeLayer(radius, height, y, material) {
+  const geometry = new THREE.ConeGeometry(
+    radius, height, 48, 5
+  );
+
+  const branch = new THREE.Mesh(geometry, material);
+  branch.position.y = y;
+  branch.castShadow = true;
+  branch.receiveShadow = true;
+  tree.add(branch);
 }
 
+makeLayer(1.15, 2.2, 1.45, greenMaterials[0]);
+makeLayer(1.65, 2.5, 2.55, greenMaterials[1]);
+makeLayer(2.15, 2.8, 3.65, greenMaterials[2]);
+
+// 樹幹
+const trunk = new THREE.Mesh(
+  new THREE.CylinderGeometry(0.32, 0.4, 0.85, 24),
+  new THREE.MeshStandardMaterial({ color: 0x95623c })
+);
+
+trunk.position.y = 0.42;
+trunk.castShadow = true;
+tree.add(trunk);
+
+// 樹的表面半徑估算
+function surfaceRadius(y) {
+  const layers = [
+    {r:1.15, h:2.2, c:1.45},
+    {r:1.65, h:2.5, c:2.55},
+    {r:2.15, h:2.8, c:3.65}
+  ];
+
+  let radius = 0.15;
+
+  for (const layer of layers) {
+    const top = layer.c + layer.h / 2;
+    const bottom = layer.c - layer.h / 2;
+
+    if (y >= bottom && y <= top) {
+      const r = layer.r * (top - y) / layer.h;
+      radius = Math.max(radius, r);
+    }
+  }
+
+  return radius;
+}
+
+// 裝飾品
+const decorations = [];
+
+let selected = null;
+let finished = false;
+let spinning = false;
+
+function addDecoration(mesh) {
+  if (finished || spinning) return;
+
+  const y = 1.1 + Math.random() * 3.6;
+  const angle = Math.random() * Math.PI * 2;
+  const radius = surfaceRadius(y) + 0.12;
+
+  mesh.position.set(
+    Math.sin(angle) * radius,
+    y,
+    Math.cos(angle) * radius
+  );
+
+  mesh.castShadow = true;
+  tree.add(mesh);
+  decorations.push(mesh);
+
+  document.getElementById("status").textContent =
+    "裝飾品已新增！可以拖曳它到喜歡的位置。";
+}
+
+function material(color, metalness = 0.2) {
+  return new THREE.MeshStandardMaterial({
+    color,
+    roughness: 0.28,
+    metalness
+  });
+}
+
+function addBall(color) {
+  const ball = new THREE.Mesh(
+    new THREE.SphereGeometry(0.17, 24, 24),
+    material(color, 0.4)
+  );
+
+  addDecoration(ball);
+}
+
+function addStar() {
+  const star = new THREE.Mesh(
+    new THREE.IcosahedronGeometry(0.23, 1),
+    material(0xffd34e, 0.65)
+  );
+
+  addDecoration(star);
+}
+
+function addBow() {
+  const group = new THREE.Group();
+
+  const red = material(0xd9444c);
+
+  const left = new THREE.Mesh(
+    new THREE.TorusGeometry(0.12, 0.045, 10, 20),
+    red
+  );
+
+  const right = left.clone();
+  left.position.x = -0.12;
+  right.position.x = 0.12;
+
+  const center = new THREE.Mesh(
+    new THREE.SphereGeometry(0.07, 16, 16),
+    red
+  );
+
+  group.add(left, right, center);
+  addDecoration(group);
+}
+
+function addBell() {
+  const group = new THREE.Group();
+
+  const bell = new THREE.Mesh(
+    new THREE.SphereGeometry(0.17, 24, 16),
+    material(0xe5b52d, 0.7)
+  );
+
+  bell.scale.set(1, 0.85, 1);
+
+  const bottom = new THREE.Mesh(
+    new THREE.TorusGeometry(0.12, 0.025, 8, 20),
+    material(0xe5b52d, 0.7)
+  );
+
+  bottom.rotation.x = Math.PI / 2;
+  bottom.position.y = -0.1;
+
+  group.add(bell, bottom);
+  addDecoration(group);
+}
+
+function addGift() {
+  const group = new THREE.Group();
+
+  const box = new THREE.Mesh(
+    new THREE.BoxGeometry(0.3, 0.3, 0.3),
+    material(0xd74747)
+  );
+
+  const ribbon = new THREE.Mesh(
+    new THREE.BoxGeometry(0.07, 0.32, 0.32),
+    material(0xffd34e)
+  );
+
+  const ribbon2 = new THREE.Mesh(
+    new THREE.BoxGeometry(0.32, 0.32, 0.07),
+    material(0xffd34e)
+  );
+
+  group.add(box, ribbon, ribbon2);
+  addDecoration(group);
+}
+
+function addCandy() {
+  const group = new THREE.Group();
+
+  const candy = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.07, 0.07, 0.42, 16),
+    material(0xf4f0e8)
+  );
+
+  candy.rotation.z = 0.5;
+
+  const stripe = new THREE.Mesh(
+    new THREE.TorusGeometry(0.07, 0.025, 8, 16),
+    material(0xd94343)
+  );
+
+  stripe.position.y = 0.1;
+
+  group.add(candy, stripe);
+  addDecoration(group);
+}
+
+function addSnow() {
+  const snow = new THREE.Mesh(
+    new THREE.OctahedronGeometry(0.19, 0),
+    material(0xffffff)
+  );
+
+  addDecoration(snow);
+}
+
+function addHeart() {
+  const heart = new THREE.Mesh(
+    new THREE.SphereGeometry(0.17, 20, 20),
+    material(0xe84966)
+  );
+
+  heart.scale.set(1, 0.85, 0.7);
+  addDecoration(heart);
+}
+
+function addLights() {
+  const light = new THREE.Mesh(
+    new THREE.SphereGeometry(0.1, 16, 16),
+    new THREE.MeshBasicMaterial({ color: 0xffed91 })
+  );
+
+  addDecoration(light);
+}
+
+// 讓 HTML 按鈕可以呼叫
+Object.assign(window, {
+  addBall,
+  addStar,
+  addBow,
+  addBell,
+  addGift,
+  addCandy,
+  addSnow,
+  addHeart,
+  addLights
+});
+
+// 旋轉控制
+const controls = new OrbitControls(camera, renderer.domElement);
+
+controls.target.set(0, 2.5, 0);
+controls.enableDamping = true;
+controls.dampingFactor = 0.06;
+controls.minDistance = 5;
+controls.maxDistance = 13;
+controls.maxPolarAngle = Math.PI * 0.85;
+
+// 裝飾品拖曳
+const raycaster = new THREE.Raycaster();
+const pointer = new THREE.Vector2();
+const dragPlane = new THREE.Plane();
+const intersection = new THREE.Vector3();
+
+function getPointer(event) {
+  const rect = renderer.domElement.getBoundingClientRect();
+
+  pointer.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
+  pointer.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
+}
+
+renderer.domElement.addEventListener("pointerdown", event => {
+  if (finished || spinning) return;
+
+  getPointer(event);
+  raycaster.setFromCamera(pointer, camera);
+
+  const hits = raycaster.intersectObjects(decorations, true);
+
+  if (!hits.length) return;
+
+  let object = hits[0].object;
+
+  while (object.parent !== tree && object.parent) {
+    object = object.parent;
+  }
+
+  if (!decorations.includes(object)) return;
+
+  selected = object;
+
+  const position = selected.getWorldPosition(new THREE.Vector3());
+  const normal = camera.getWorldDirection(new THREE.Vector3());
+
+  dragPlane.setFromNormalAndCoplanarPoint(normal, position);
+
+  controls.enabled = false;
+  renderer.domElement.setPointerCapture(event.pointerId);
+});
+
+renderer.domElement.addEventListener("pointermove", event => {
+  if (!selected) return;
+
+  getPointer(event);
+  raycaster.setFromCamera(pointer, camera);
+
+  if (raycaster.ray.intersectPlane(dragPlane, intersection)) {
+    const local = tree.worldToLocal(intersection.clone());
+
+    const y = THREE.MathUtils.clamp(local.y, 1, 4.7);
+    const angle = Math.atan2(local.x, local.z);
+    const radius = surfaceRadius(y) + 0.12;
+
+    selected.position.set(
+      Math.sin(angle) * radius,
+      y,
+      Math.cos(angle) * radius
+    );
+  }
+});
+
+function stopDrag() {
+  selected = null;
+  controls.enabled = true;
+}
+
+renderer.domElement.addEventListener("pointerup", stopDrag);
+renderer.domElement.addEventListener("pointercancel", stopDrag);
+
+// 清除裝飾
 function clearTree() {
-  document.querySelectorAll(".item").forEach(item => item.remove());
+  if (finished || spinning) return;
+
+  decorations.forEach(item => tree.remove(item));
+  decorations.length = 0;
+
+  document.getElementById("status").textContent =
+    "裝飾品已清除，可以重新開始！";
 }
+
+window.clearTree = clearTree;
+
+// 重設觀看角度
+function resetView() {
+  if (spinning) return;
+
+  camera.position.set(6, 4.5, 8);
+  controls.target.set(0, 2.5, 0);
+  controls.update();
+}
+
+window.resetView = resetView;
+
+// 完成展示
+function finishTree() {
+  if (finished || spinning) return;
+
+  finished = true;
+  spinning = true;
+  controls.enabled = false;
+
+  document.getElementById("status").textContent =
+    "✨ 聖誕樹正在旋轉展示！";
+
+  const start = tree.rotation.y;
+  const duration = 10000;
+  const startTime = performance.now();
+
+  function spin(now) {
+    const progress = Math.min((now - startTime) / duration, 1);
+
+    tree.rotation.y = start + Math.PI * 4 * progress;
+
+    if (progress < 1) {
+      requestAnimationFrame(spin);
+    } else {
+      tree.rotation.y = start;
+      spinning = false;
+      finished = false;
+      controls.enabled = true;
+
+      document.getElementById("status").textContent =
+        "🎄 展示完成！你可以繼續欣賞或裝飾聖誕樹。";
+    }
+  }
+
+  requestAnimationFrame(spin);
+}
+
+window.finishTree = finishTree;
+
+// 動畫
+function animate() {
+  requestAnimationFrame(animate);
+  controls.update();
+  renderer.render(scene, camera);
+}
+
+animate();
+
+// 自動調整畫面
+window.addEventListener("resize", () => {
+  camera.aspect = container.clientWidth / container.clientHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(container.clientWidth, container.clientHeight);
+});
 </script>
 
 </body>
